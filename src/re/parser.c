@@ -672,11 +672,11 @@ static BruParseResult parse_paren(const BruParser *self,
                     goto unsupported_group;
 
                 // TODO: support lookaheads
-                case '=': // pos = true; /* fallthrough */
+                case '=': pos = true; /* fallthrough */
                 case '!':
-                    // is_lookahead = true; break;
-                    unsupported_code = BRU_UNSUPPORTED_LOOKAHEAD;
-                    goto unsupported_group;
+                    is_lookahead = true; break;
+                    // unsupported_code = BRU_UNSUPPORTED_LOOKAHEAD;
+                    // goto unsupported_group;
 
                 /* reset group numbers in alternations */
                 case '|':
