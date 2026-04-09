@@ -23,6 +23,9 @@ typedef enum {
     BRU_ACT_BEGIN,
     BRU_ACT_END,
 
+    // TEMP
+    BRU_ACT_ZWA,
+
     BRU_ACT_CHAR,
     BRU_ACT_PRED,
 
@@ -55,6 +58,9 @@ typedef struct bru_action {
         char   c; /**< type = BRU_ACT_WRITE                                   */
     };
 
+    // TODO: fixme
+    size_t     x_offset, y_offset; /**< type = BRU_ACT_ZWA */
+    bool       positive;           /**< type = BRU_ACT_ZWA */
     bru_cntr_t val; /**< value for type = BRU_ACT_SET | BRU_ACT_CMP           */
     BruOrd     ord; /**< order for comparison for type = BRU_ACT_CMP          */
 } BruAction;
@@ -488,6 +494,22 @@ BruActionList *bru_smir_trans_clone_actions(BruStateMachine *self,
 void bru_smir_print(BruStateMachine *self, FILE *stream);
 
 /* --- Action and ActionList functions -------------------------------------- */
+
+/**
+ * Create an action for matching look arounds. Works using zero-width
+ * assertions.
+ *
+ * NOTE: Currently only supports look aheads
+ *
+ * @param[in] positive determines if match accepts or rejects
+ * @param[in] x_offset Offset of original path
+ * @param[in] y_offset Offset of assertion path
+ *
+ * @return the action
+ */
+const BruAction *bru_smir_action_lookaround(bool         positive,
+                                            bru_offset_t x_offset,
+                                            bru_offset_t y_offset);
 
 /**
  * Create an action for zero-width assertions.

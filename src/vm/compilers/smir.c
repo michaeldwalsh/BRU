@@ -1,3 +1,7 @@
+#include "bru/fa/smir.h"
+#include "bru/re/sre.h"
+#include "bru/vm/compiler.h"
+#include "bru/vm/program.h"
 #include <assert.h>
 #include <stdlib.h>
 
@@ -87,6 +91,12 @@ static void compile_actions(StcVec(BruInstruction) *instructions,
                 break;
             case BRU_ACT_END:
                 PUSH_INSTRUCTION(instructions, .bytecode = BRU_END);
+                break;
+            case BRU_ACT_ZWA:
+                PUSH_INSTRUCTION(instructions, .bytecode = BRU_ZWA,
+                                 .x_offset = act->x_offset,
+                                 .y_offset = act->y_offset,
+                                 .positive = act->positive);
                 break;
 
             case BRU_ACT_CHAR:

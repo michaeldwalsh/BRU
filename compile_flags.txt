@@ -1,0 +1,10 @@
+-std=c11
+-fPIC
+-Iinclude
+-Ilib/stc/include
+-DSTC_UTF_DISABLE_SV
+-Wall
+-Wextra
+-Wswitch-enum
+-Wpedantic
+-Wno-gnu-zero-variadic-macro-arguments

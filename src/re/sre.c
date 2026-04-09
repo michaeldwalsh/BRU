@@ -218,7 +218,8 @@ BruRegexNode *bru_regex_lookahead(BruRegexNode *child, bool positive)
     re->type     = BRU_LOOKAHEAD;
     re->left     = child;
     re->positive = positive;
-    assert(false && "TODO: Are lookaheads nullable?");
+
+    // assert(false && "TODO: Are lookaheads nullable?");
 
     return re;
 }

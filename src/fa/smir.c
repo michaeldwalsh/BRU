@@ -1,3 +1,4 @@
+#include "bru/types.h"
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -442,6 +443,20 @@ void bru_smir_print(BruStateMachine *self, FILE *stream)
 
 /* --- Action and ActionList functions -------------------------------------- */
 
+const BruAction *bru_smir_action_lookaround(bool         positive,
+                                            bru_offset_t x_offset,
+                                            bru_offset_t y_offset)
+{
+    BruAction *act = malloc(sizeof(*act));
+
+    act->type     = BRU_ACT_ZWA;
+    act->x_offset = x_offset;
+    act->y_offset = y_offset;
+    act->positive = positive;
+
+    return act;
+}
+
 const BruAction *bru_smir_action_zwa(BruActionType type)
 {
     BruAction *act = malloc(sizeof(*act));
@@ -515,6 +530,7 @@ const BruAction *bru_smir_action_clone(const BruAction *self)
     if (!self) return NULL;
 
     switch (self->type) {
+        case BRU_ACT_ZWA:   /* fallthrough */
         case BRU_ACT_BEGIN: /* fallthrough */
         case BRU_ACT_END: clone = bru_smir_action_zwa(self->type); break;
 
@@ -584,6 +600,7 @@ bool bru_smir_action_equal(const BruAction *a1, const BruAction *a2)
 
         case BRU_ACT_WRITE: return a1->c == a2->c;
 
+        case BRU_ACT_ZWA:      /* fallthrough */
         case BRU_ACT_NACTIONS: /* fallthrough */
         default: assert(false && "unreachable"); break;
     }
@@ -604,6 +621,7 @@ void bru_smir_action_print(const BruAction *self, FILE *stream)
     switch (self->type) {
         case BRU_ACT_BEGIN: fputs("begin", stream); break;
         case BRU_ACT_END: fputs("end", stream); break;
+        case BRU_ACT_ZWA: fputs("zwa", stream); break;
 
         case BRU_ACT_CHAR:
             fprintf(stream, "char %.*s", stc_utf8_nbytes(self->ch), self->ch);

@@ -1,3 +1,4 @@
+#include "bru/vm/thread/managers/manager.h"
 #include <assert.h>
 #include <stdbool.h>
 #include <stdlib.h>
@@ -344,11 +345,20 @@ static BruSRVMMatch *srvm_run(BruSRVM *self, const char *text)
                     break;
 
                 case BRU_ZWA:
-                    t = bru_tm_clone_thread(tm, thread);
-                    BRU_MEMREAD(x, pc, bru_offset_t);
-                    bru_tm_set_pc(tm, t, pc + x);
-                    BRU_MEMREAD(y, pc, bru_offset_t);
-                    bru_tm_set_pc(tm, thread, pc + y);
+                    t = bru_tm_clone_thread(tm, thread);    // clones current thread
+                    BRU_MEMREAD(x, pc, bru_offset_t);       // write x as offset 1 for assertion path
+                    bru_tm_set_pc(tm, t, pc + x);           // Set offset x on thread (t)
+                    BRU_MEMREAD(y, pc, bru_offset_t);       // write y as offset 2 for original path
+                    bru_tm_set_pc(tm, thread, pc + y);      // Set offset y on original thread (thread)
+
+                    // Somehow check that thread t matches and THEN continue on original path
+                    // Positive and negative lookahead matter here
+    
+                    // How to get the sub match and actually run it?
+
+                    bru_tm_schedule_thread(tm, thread);
+                    bru_tm_schedule_thread(tm, t);
+
                     // TODO:
                     // s = malloc(sizeof(*s));
                     // bru_tm_copy_with(s, scheduler, t);

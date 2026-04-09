@@ -1,3 +1,4 @@
+#include "bru/fa/constructions/opts.h"
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -520,7 +521,20 @@ static void rfa_construct(BruRfa             *self,
         /* TODO: */
         case BRU_COUNTER: /* fallthrough */
             // TODO: PCRE/RE2 semantics
-        case BRU_LOOKAHEAD: /* fallthrough */
+        case BRU_LOOKAHEAD: /* OLD: fallthrough */
+            // Is almost like BRU_CAPTURE but matches or not based on if
+            // BRU_CAPTURE matches Call BRU_CAPTURE and set character pointer
+            // back to character we start from. Allows using current
+            // capabilities for lookaheads
+            // size_t savepos = pos;
+
+            // Construct inner group
+            rfa_construct(self, re->left, first, opts);
+
+            // Try match
+            // Push match instrction
+            // je or jne if positive or not
+            break;
         case BRU_BACKREFERENCE: assert(false && "TODO");
         case BRU_NREGEXTYPES: assert(false && "unreachable");
     }

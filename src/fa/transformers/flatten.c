@@ -1,3 +1,4 @@
+#include "bru/fa/smir.h"
 #include <assert.h>
 #include <stdarg.h>
 #include <stdbool.h>
@@ -204,6 +205,7 @@ static int is_epsilon_state(const BruActionList *actions)
             case BRU_ACT_MEMOSET: /* fallthrough */
             case BRU_ACT_CHAR:    /* fallthrough */
             case BRU_ACT_BACKREF: /* fallthrough */
+            case BRU_ACT_ZWA: // FIXME: Is this an epsilon?
             case BRU_ACT_PRED: is_epsilon = false; goto done;
 
             case BRU_ACT_BEGIN:   /* fallthrough */

@@ -1,6 +1,7 @@
 #ifndef BRU_VM_COMPILER_H
 #define BRU_VM_COMPILER_H
 
+#include "bru/types.h"
 #include <bru/vm/program.h>
 
 /* --- Preprocessor macros -------------------------------------------------- */
@@ -27,12 +28,16 @@ struct bru_instruction {
         BruInstruction          *jmp;        /**< bytecode = BRU_JMP          */
         BruInstruction          *split_left; /**< bytecode = BRU_SPLIT        */
         StcVec(BruInstruction *) tswitch;    /**< bytecode = BRU_TSWITCH      */
+        bru_offset_t             x_offset;   /**< bytecode = BRU_ZWA */
     };
 
     union {
         BruInstruction *split_right; /**< bytecode = BRU_SPLIT                */
         bru_cntr_t      val;         /**< bytecode = BRU_SET | BRU_CMP        */
+        bru_offset_t    y_offset;    /**< bytecode = BRU_ZWA */
     };
+
+    bool positive; /**< bytecode = BRU_ZWA */
 
     BruOrd ord; /**< bytecode = BRU_CMP                                       */
 

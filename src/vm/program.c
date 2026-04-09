@@ -333,7 +333,7 @@ static void print_offset_as_absolute_index(FILE             *stream,
             case BRU_EPSCHK: insts += sizeof(bru_len_t); break;
             case BRU_MEMOCHK: /* fallthrough */
             case BRU_MEMOSET: insts += sizeof(bru_len_t); break;
-            case BRU_ZWA: insts += 2 * sizeof(bru_offset_t) + 1; break;
+            case BRU_ZWA: insts += 2 * sizeof(bru_offset_t); break;
             case BRU_STATE: break;
             case BRU_WRITE: insts += sizeof(bru_byte_t); break;
             case BRU_WRITE0: break;

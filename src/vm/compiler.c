@@ -1,3 +1,4 @@
+#include "bru/types.h"
 #include <assert.h>
 #include <stdlib.h>
 
@@ -51,7 +52,9 @@ static size_t instruction_size(BruInstruction instruction)
         case BRU_MEMOSET: /* fallthrough */
         case BRU_MEMOCHK: size += sizeof(instruction.idx); break;
 
-        case BRU_ZWA: assert(false && "TOD: ZWA compilationO");
+        case BRU_ZWA: // assert(false && "TODO: ZWA compilation");
+            size += 2 * sizeof(bru_offset_t) + sizeof(bru_byte_t);
+            break;
 
         case BRU_STATE: break;
 
@@ -131,7 +134,8 @@ static void populate_memory_requirements(StcVec(BruInstruction) instructions,
             case BRU_TSWITCH: /* fallthrough */
             case BRU_STATE: break;
 
-            case BRU_ZWA: assert(false && "TODO: ZWA compilation"); break;
+            case BRU_ZWA: // assert(false && "TODO: ZWA compilation");
+                break;
             case BRU_NBYTECODES: assert(false && "UNREACHABLE"); break;
         }
     }
@@ -239,7 +243,10 @@ static bru_byte_t *compile_instruction(bru_byte_t    *pc,
         case BRU_MEMOSET: /* fallthrough */
         case BRU_MEMOCHK: BRU_MEMWRITE(pc, bru_len_t, instruction.idx); break;
 
-        case BRU_ZWA: assert(false && "TODO: ZWA compilation");
+        case BRU_ZWA: // assert(false && "TODO: ZWA compilation");
+            BRU_MEMWRITE(pc, bru_offset_t, instruction.x_offset);
+            BRU_MEMWRITE(pc, bru_offset_t, instruction.y_offset);
+            break;
 
         case BRU_STATE: break;
 

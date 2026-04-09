@@ -386,7 +386,43 @@ emit(BruStateMachine *sm, const BruRegexNode *re, BruConstructionOpts opts)
             break;
 
         /* TODO: */
-        case BRU_LOOKAHEAD: /* fallthrough */
+        /* fallthrough */
+        case BRU_LOOKAHEAD:
+            // Need to make some sort of algorithm that uses thompson to create
+            // lookaheads with states frag.initial = frag.final =
+            // bru_smir_add_state(sm); bru_smir_state_append_action(sm,
+            // frag.final, BruAction);
+
+            // lookaheads are a type of zero width assertion like the anchors ^
+            // and $. Thus try use a similar pattern.
+
+            /*
+             * (?=N(t))
+             *
+             * -- q0(ZWA_start) --- N(t) --> qf(ZWA_end)
+             */
+
+            // Copy ZWA, similar to capture and alt?
+            frag.initial = bru_smir_add_state(sm);   // Adds initial state
+            child_frag   = emit(sm, re->left, opts); // Eval inner
+            frag.final   = bru_smir_add_state(sm);   // Final state
+
+            // FIXME: bru_smir_action_lookaround doesn't need both x and y offsets at each location
+            out = bru_smir_add_transition(sm, frag.initial);
+            bru_smir_trans_append_action(
+                sm, out,
+                bru_smir_action_lookaround(re->positive, re->x_offset,
+                                           re->y_offset));
+            bru_smir_set_dst(sm, out, child_frag.initial);
+
+            out = bru_smir_add_transition(sm, child_frag.final);
+            bru_smir_set_dst(sm, out, frag.final);
+            bru_smir_trans_append_action(
+                sm, out,
+                bru_smir_action_lookaround(re->positive, re->x_offset,
+                                           re->y_offset));
+
+            break;
         case BRU_NREGEXTYPES: assert(false && "unreachable"); break;
     }
 
