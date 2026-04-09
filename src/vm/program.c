@@ -248,14 +248,20 @@ inst_print_formatted(FILE                  *stream,
             break;
 
         case BRU_ZWA:
-            BRU_MEMREAD(x, pc, bru_offset_t);
-            BRU_MEMREAD(y, pc, bru_offset_t);
+            // 2 * bru_offset_t to size
+            BRU_MEMREAD(x, pc, bru_offset_t); // Read x and offset
+            BRU_MEMREAD(y, pc, bru_offset_t); // Read y and offset
             fputs("zwa ", stream);
+            // Read from x
+            // print_offset = print_offset_as_absolute_index
             print_offset(stream, x, pc - sizeof(bru_offset_t), insts);
             fputs(", ", stream);
+            // Read from y
             print_offset(stream, y, pc, insts);
+
+            // Why is the pc incremented?
             fprintf(stream, ", %d", *pc);
-            pc++;
+            pc++; // +1 to size
             break;
 
         case BRU_STATE: fputs("state", stream); break;
@@ -332,8 +338,11 @@ static void print_offset_as_absolute_index(FILE             *stream,
             case BRU_EPSSET:   /* fallthrough */
             case BRU_EPSCHK: insts += sizeof(bru_len_t); break;
             case BRU_MEMOCHK: /* fallthrough */
-            case BRU_MEMOSET: insts += sizeof(bru_len_t); break;
-            case BRU_ZWA: insts += 2 * sizeof(bru_offset_t); break;
+            case BRU_MEMOSET:
+                insts += sizeof(bru_len_t);
+                break;
+                // Why does this add one?
+            case BRU_ZWA: insts += 2 * sizeof(bru_offset_t) + 1; break;
             case BRU_STATE: break;
             case BRU_WRITE: insts += sizeof(bru_byte_t); break;
             case BRU_WRITE0: break;

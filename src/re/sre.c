@@ -218,7 +218,16 @@ BruRegexNode *bru_regex_lookahead(BruRegexNode *child, bool positive)
     re->type     = BRU_LOOKAHEAD;
     re->left     = child;
     re->positive = positive;
+    re->nullable = true;
 
+    // (M1) TODO: Are they really not nullable? No source found for that..
+    //           Purely based off assumptions.
+    // (M2) NOTE: Yes they are nullable. They are technically groups even
+    //           if the don't contribute to the capture.
+    //           Tested with `grep -P` and lookaheads are nullable.
+    // (M3) NOTE: Nullable means the instr can be epsilon matched.
+    //           Since look arounds are similar to anchors and don't consume
+    //           characters, if will always be nullable.
     // assert(false && "TODO: Are lookaheads nullable?");
 
     return re;

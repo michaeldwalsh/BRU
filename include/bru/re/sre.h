@@ -66,8 +66,6 @@ struct bru_regex_node {
         BruRegexNode *right;       /**< right child for binary operators      */
     };
 
-    bru_offset_t x_offset, y_offset; /**< x and y offsets for zwa matching    */
-
     bru_cntr_t min;         /**< minimum value for counter                    */
     bru_cntr_t max;         /**< maximum value for counter                    */
     bru_len_t  counter_idx; /**< index for counters                           */

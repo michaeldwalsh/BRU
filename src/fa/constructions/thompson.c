@@ -1,3 +1,4 @@
+#include "stdio.h"
 #include <assert.h>
 #include <stdbool.h>
 
@@ -388,39 +389,39 @@ emit(BruStateMachine *sm, const BruRegexNode *re, BruConstructionOpts opts)
         /* TODO: */
         /* fallthrough */
         case BRU_LOOKAHEAD:
-            // Need to make some sort of algorithm that uses thompson to create
-            // lookaheads with states frag.initial = frag.final =
-            // bru_smir_add_state(sm); bru_smir_state_append_action(sm,
-            // frag.final, BruAction);
-
-            // lookaheads are a type of zero width assertion like the anchors ^
-            // and $. Thus try use a similar pattern.
-
             /*
-             * (?=N(t))
+             * N(a) + (?< = | ! >N(t)) + N(s)
+             * Save character state from end of N(a)
+             * Restore character state from start of N(s)
              *
-             * -- q0(ZWA_start) --- N(t) --> qf(ZWA_end)
+             * If N(t) matches, continue according to positive or negative case.
+             * Negative: if Matches then reject
+             * Positive: if Matches then accept
+             *
+             * N(a) --> q0 --- zwa --> N(t) --- zwa --> qf --> N(s)
              */
 
-            // Copy ZWA, similar to capture and alt?
-            frag.initial = bru_smir_add_state(sm);   // Adds initial state
-            child_frag   = emit(sm, re->left, opts); // Eval inner
-            frag.final   = bru_smir_add_state(sm);   // Final state
+            // (M) TODO: THIS IS WRONG for ZWA
+            //     Split graph or split byte code?
 
-            // FIXME: bru_smir_action_lookaround doesn't need both x and y offsets at each location
+            frag.initial = bru_smir_add_state(sm);   // Adds initial state q0
+            child_frag   = emit(sm, re->left, opts); // Eval inner N(t)
+            frag.final   = bru_smir_add_state(sm);   // Final state qf
+
+            // FIXME: bru_smir_action_lookaround doesn't need both x and y
+            // offsets at each location
             out = bru_smir_add_transition(sm, frag.initial);
-            bru_smir_trans_append_action(
-                sm, out,
-                bru_smir_action_lookaround(re->positive, re->x_offset,
-                                           re->y_offset));
+            // q0 -> N(t)
             bru_smir_set_dst(sm, out, child_frag.initial);
+            // Add action to node
+            bru_smir_trans_append_action(
+                sm, out, bru_smir_action_lookaround(re->positive));
 
             out = bru_smir_add_transition(sm, child_frag.final);
+            // N(t) -> qf
             bru_smir_set_dst(sm, out, frag.final);
             bru_smir_trans_append_action(
-                sm, out,
-                bru_smir_action_lookaround(re->positive, re->x_offset,
-                                           re->y_offset));
+                sm, out, bru_smir_action_lookaround(re->positive));
 
             break;
         case BRU_NREGEXTYPES: assert(false && "unreachable"); break;

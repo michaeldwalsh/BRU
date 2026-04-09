@@ -25,16 +25,14 @@ struct bru_instruction {
                                                   BRU_MEMOSET | BRU_MEMOCHK   */
         char                c;    /**< bytecode = BRU_WRITE                   */
 
-        BruInstruction          *jmp;        /**< bytecode = BRU_JMP          */
-        BruInstruction          *split_left; /**< bytecode = BRU_SPLIT        */
-        StcVec(BruInstruction *) tswitch;    /**< bytecode = BRU_TSWITCH      */
-        bru_offset_t             x_offset;   /**< bytecode = BRU_ZWA */
+        BruInstruction *jmp;              /**< bytecode = BRU_JMP             */
+        BruInstruction *split_left;       /**< bytecode = BRU_SPLIT | BRU_ZWA */
+        StcVec(BruInstruction *) tswitch; /**< bytecode = BRU_TSWITCH         */
     };
 
     union {
-        BruInstruction *split_right; /**< bytecode = BRU_SPLIT                */
+        BruInstruction *split_right; /**< bytecode = BRU_SPLIT | BRU_ZWA      */
         bru_cntr_t      val;         /**< bytecode = BRU_SET | BRU_CMP        */
-        bru_offset_t    y_offset;    /**< bytecode = BRU_ZWA */
     };
 
     bool positive; /**< bytecode = BRU_ZWA */

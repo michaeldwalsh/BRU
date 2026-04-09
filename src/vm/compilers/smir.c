@@ -94,8 +94,6 @@ static void compile_actions(StcVec(BruInstruction) *instructions,
                 break;
             case BRU_ACT_ZWA:
                 PUSH_INSTRUCTION(instructions, .bytecode = BRU_ZWA,
-                                 .x_offset = act->x_offset,
-                                 .y_offset = act->y_offset,
                                  .positive = act->positive);
                 break;
 
@@ -300,6 +298,7 @@ static void resolve_backpatches(StcVec(BruInstruction) instructions,
 
         switch (instr->bytecode) {
             case BRU_JMP: instr->jmp = dst; break;
+            case BRU_ZWA: /* fallthrough */
             case BRU_SPLIT:
                 if (instr->split_left)
                     instr->split_right = dst;
@@ -326,7 +325,6 @@ static void resolve_backpatches(StcVec(BruInstruction) instructions,
             case BRU_EPSCHK:
             case BRU_MEMOSET:
             case BRU_MEMOCHK:
-            case BRU_ZWA:
             case BRU_STATE:
             case BRU_WRITE:
             case BRU_WRITE0:

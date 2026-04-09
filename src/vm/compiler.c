@@ -1,5 +1,6 @@
 #include "bru/types.h"
 #include <assert.h>
+#include <stdbool.h>
 #include <stdlib.h>
 
 #include <bru/utils.h>
@@ -53,7 +54,14 @@ static size_t instruction_size(BruInstruction instruction)
         case BRU_MEMOCHK: size += sizeof(instruction.idx); break;
 
         case BRU_ZWA: // assert(false && "TODO: ZWA compilation");
-            size += 2 * sizeof(bru_offset_t) + sizeof(bru_byte_t);
+            // (M) FIXME: Whats the actual width for a ZWA?
+            //      Begin and End don't have widths.. Does that mean size is the
+            //      amount that ps should move by when executing that
+            //      instruction? Shouldn't zwa still move forward but restore
+            //      after finishing capturing?
+
+            // Follow the size from program.c:print_offset_as_absolute_index
+            size += 2 * sizeof(bru_offset_t) + 1;
             break;
 
         case BRU_STATE: break;
@@ -135,6 +143,7 @@ static void populate_memory_requirements(StcVec(BruInstruction) instructions,
             case BRU_STATE: break;
 
             case BRU_ZWA: // assert(false && "TODO: ZWA compilation");
+                // (M) TODO: Need to know how much memory child takes up?
                 break;
             case BRU_NBYTECODES: assert(false && "UNREACHABLE"); break;
         }
@@ -244,8 +253,19 @@ static bru_byte_t *compile_instruction(bru_byte_t    *pc,
         case BRU_MEMOCHK: BRU_MEMWRITE(pc, bru_len_t, instruction.idx); break;
 
         case BRU_ZWA: // assert(false && "TODO: ZWA compilation");
-            BRU_MEMWRITE(pc, bru_offset_t, instruction.x_offset);
-            BRU_MEMWRITE(pc, bru_offset_t, instruction.y_offset);
+                      // Follow close to split
+            jmp_point = pc - prog->insts + sizeof(bru_offset_t);
+            BRU_MEMWRITE(
+                pc, bru_offset_t,
+                compute_offset(jmp_point, instruction.split_left->prog_offset));
+            jmp_point += sizeof(bru_offset_t);
+            BRU_MEMWRITE(pc, bru_offset_t,
+                         compute_offset(jmp_point,
+                                        instruction.split_right->prog_offset));
+            // TODO: What about the +1 pc?
+            // Maybe the extra 1 is for writing the PC to restore later?
+            // Or an index of sort
+            BRU_MEMWRITE(pc, bool, instruction.positive);
             break;
 
         case BRU_STATE: break;

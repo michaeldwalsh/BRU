@@ -20,28 +20,43 @@
 /* --- Type definitions ----------------------------------------------------- */
 
 typedef enum {
-    BRU_ACT_BEGIN,
-    BRU_ACT_END,
+    // Anchors + zero-width assertions
+    BRU_ACT_BEGIN, // Beginning of regex input (^abc)
+    BRU_ACT_END,   // End of regex input (abc$)
 
-    // TEMP
-    BRU_ACT_ZWA,
+    // (M) TODO:    TEMP
+    //              This might replace ACT_BEGIN and ACT_END
+    BRU_ACT_ZWA, // Zero width assertions ie lookarounds
 
-    BRU_ACT_CHAR,
-    BRU_ACT_PRED,
+    // Matching
+    BRU_ACT_CHAR, // Consumes one character literal
+    BRU_ACT_PRED, // Matches a set of predicates eg [a-z]
 
-    BRU_ACT_SAVE,
-    BRU_ACT_BACKREF,
-    BRU_ACT_INC,
-    BRU_ACT_SET,
-    BRU_ACT_CMP,
+    // Groups
+    BRU_ACT_SAVE,    // Saves beginning of group capture (even starts, odd ends)
+    BRU_ACT_BACKREF, // Rematches previously matched capture group
 
-    BRU_ACT_EPSSET,
-    BRU_ACT_EPSCHK,
-    BRU_ACT_MEMOSET,
-    BRU_ACT_MEMOCHK,
-    BRU_ACT_WRITE,
+    // Counters
+    BRU_ACT_INC, // Increments a counter for counter regex (+,*,?) inc k
+    BRU_ACT_SET, // Sets k to val, used to reset counter to 0 when leaving a
+                 // counter
+    BRU_ACT_CMP, // Compares k against a val, kills thread if false, eg a{2,4}
 
-    BRU_ACT_NACTIONS,
+    // Epsilon loop detection
+    BRU_ACT_EPSSET, // Records current position sp into thread memory k
+    BRU_ACT_EPSCHK, // Checks if thread var k is equal to sp, if true is an
+                    // epsilon loop -> kill thread
+
+    // Memoisation
+    BRU_ACT_MEMOSET, // Record state at k has been visited, kills thread after
+                     // recording
+    BRU_ACT_MEMOCHK, // Checks if k has been visited, if true then kills thread
+
+    // Debugging
+    BRU_ACT_WRITE, // Write character c to path output buffer (Used for
+                   // debugging)
+
+    BRU_ACT_NACTIONS, // Number of actions for bounds checking.
 } BruActionType;
 
 typedef BruActionType BruPredicateType;
@@ -58,9 +73,7 @@ typedef struct bru_action {
         char   c; /**< type = BRU_ACT_WRITE                                   */
     };
 
-    // TODO: fixme
-    size_t     x_offset, y_offset; /**< type = BRU_ACT_ZWA */
-    bool       positive;           /**< type = BRU_ACT_ZWA */
+    bool       positive; /**< type = BRU_ACT_ZWA */
     bru_cntr_t val; /**< value for type = BRU_ACT_SET | BRU_ACT_CMP           */
     BruOrd     ord; /**< order for comparison for type = BRU_ACT_CMP          */
 } BruAction;
@@ -502,14 +515,10 @@ void bru_smir_print(BruStateMachine *self, FILE *stream);
  * NOTE: Currently only supports look aheads
  *
  * @param[in] positive determines if match accepts or rejects
- * @param[in] x_offset Offset of original path
- * @param[in] y_offset Offset of assertion path
  *
  * @return the action
  */
-const BruAction *bru_smir_action_lookaround(bool         positive,
-                                            bru_offset_t x_offset,
-                                            bru_offset_t y_offset);
+const BruAction *bru_smir_action_lookaround(bool positive);
 
 /**
  * Create an action for zero-width assertions.
