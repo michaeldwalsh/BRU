@@ -283,6 +283,7 @@ BruStateMachine *bru_cli_make_state_machine(BruOptions *options,
     switch (options->compile.pipeline.construction) {
         case BRU_FLAT:
         case BRU_THOMPSON:
+            // (M) NOTE: Only returns 1 state machine. 
             sm = bru_thompson_construct(
                 re, options->compile.pipeline.construction_opts);
             break;

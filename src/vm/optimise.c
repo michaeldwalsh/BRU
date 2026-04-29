@@ -171,6 +171,9 @@ void bru_optimise_compress_control_flow_chain(
             case BRU_JMP:
                 curr->jmp = next_logical_instruction(instructions, curr->jmp);
                 break;
+            // (M) FIXME: Theres a jump that is not cleared. Maybe something to
+            //            do with the state machine.
+            case BRU_ZWA: /* fallthrough */
             case BRU_SPLIT:
                 curr->split_left =
                     next_logical_instruction(instructions, curr->split_left);
@@ -201,7 +204,6 @@ void bru_optimise_compress_control_flow_chain(
             case BRU_EPSCHK:
             case BRU_MEMOSET:
             case BRU_MEMOCHK:
-            case BRU_ZWA:
             case BRU_STATE:
             case BRU_WRITE:
             case BRU_WRITE0:

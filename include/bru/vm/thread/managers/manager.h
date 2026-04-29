@@ -82,6 +82,8 @@
     bru_vt_call_procedure(manager, kill_thread, thread)
 #define bru_tm_check_thread_eq(manager, thread1, thread2) \
     bru_vt_call_function(manager, check_thread_eq, thread1, thread2)
+#define bru_tm_clone_with(manager, thread) \
+    bru_vt_call_function(manager, thread)
 
 #define bru_tm_pc(manager, thread) bru_vt_call_function(manager, pc, thread)
 #define bru_tm_set_pc(manager, thread, pc) \

@@ -60,6 +60,8 @@ typedef enum {
 } BruActionType;
 
 typedef BruActionType BruPredicateType;
+typedef uint32_t      bru_state_id; // 0 => nonexistent
+typedef uint64_t bru_trans_id; // (src state_id, idx into outgoing transitions)
 
 typedef struct bru_action {
     BruActionType type;
@@ -71,6 +73,7 @@ typedef struct bru_action {
                               BRU_ACT_CMP | BRU_ACT_EPSCHK | BRU_ACT_EPSSET |
                               BRU_ACT_MEMO                                    */
         char   c; /**< type = BRU_ACT_WRITE                                   */
+        // bru_state_id ref; /**< type = BRU_ACT_ZWA */
     };
 
     bool       positive; /**< type = BRU_ACT_ZWA */
@@ -82,9 +85,6 @@ typedef BruAction                   BruPredicate;
 typedef struct bru_action_list      BruActionList;
 typedef struct bru_action_list_iter BruActionListIter;
 typedef struct bru_state_machine    BruStateMachine;
-
-typedef uint32_t bru_state_id; // 0 => nonexistent
-typedef uint64_t bru_trans_id; // (src state_id, idx into outgoing transitions)
 
 #if !defined(BRU_FA_SMIR_DISABLE_SHORT_NAMES) && \
     (defined(BRU_FA_SMIR_ENABLE_SHORT_NAMES) ||  \
@@ -327,6 +327,11 @@ void bru_smir_remove_transition(BruStateMachine *self, bru_trans_id tid);
 bru_trans_id *bru_smir_get_out_transitions(BruStateMachine *self,
                                            bru_state_id     sid,
                                            size_t          *n);
+
+/**
+ * Get lookaheads in actions.
+ */
+bool bru_smir_get_lookahead_actions(BruStateMachine *self, bru_state_id sid);
 
 /**
  * Get the number of actions on a state.

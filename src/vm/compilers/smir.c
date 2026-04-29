@@ -3,6 +3,8 @@
 #include "bru/vm/compiler.h"
 #include "bru/vm/program.h"
 #include <assert.h>
+#include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #include <bru/vm/compilers/smir.h>
@@ -95,6 +97,8 @@ static void compile_actions(StcVec(BruInstruction) *instructions,
             case BRU_ACT_ZWA:
                 PUSH_INSTRUCTION(instructions, .bytecode = BRU_ZWA,
                                  .positive = act->positive);
+                // There is a link to the sub node here, that needs to be
+                // accessed and used.
                 break;
 
             case BRU_ACT_CHAR:
@@ -110,6 +114,9 @@ static void compile_actions(StcVec(BruInstruction) *instructions,
             case BRU_ACT_SAVE:
                 PUSH_INSTRUCTION(instructions, .bytecode = BRU_SAVE,
                                  .idx = act->k);
+                // (M) NOTE: IDX is the node number to link to.
+                //          Here backpatching is done after all nodes are
+                //          created.
                 break;
 
             case BRU_ACT_BACKREF:
@@ -231,23 +238,46 @@ static void compile_state(BruStateMachine        *sm,
     bru_trans_id        *out = NULL;
     const BruActionList *acts;
     size_t               i, n;
+    bool                 lookahead;
 
     state_starts[sid] = CURRENT_INSTRUCTION;
 
     if (pre) pre(bru_smir_get_pre_meta(sm, sid), instructions);
     if (bru_smir_state_get_num_actions(sm, sid)) {
         acts = bru_smir_state_get_actions(sm, sid);
+        // Where ZWA is compiled
         compile_actions(instructions, acts, mmaps);
     }
     if (post) post(bru_smir_get_post_meta(sm, sid), instructions);
 
-    out                        = bru_smir_get_out_transitions(sm, sid, &n);
-    transition_instruction_idx = CURRENT_INSTRUCTION;
+    out       = bru_smir_get_out_transitions(sm, sid, &n);
+    lookahead = bru_smir_get_lookahead_actions(sm, sid);
+    // Check if look aheads in sid
+    transition_instruction_idx =
+        lookahead ? CURRENT_INSTRUCTION - 1 : CURRENT_INSTRUCTION;
+    // Number of transitions out of node
+    // ZWA only has 1 currently
     switch (n) {
+        // Should be the final node
         case 0: goto done;
+        // Node is linked to the next action, jump to it
         case 1: PUSH_INSTRUCTION(instructions, .bytecode = BRU_JMP); break;
-        case 2: PUSH_INSTRUCTION(instructions, .bytecode = BRU_SPLIT); break;
+        // Node has 2 options for next actions
+        // The ZWA action has 2 outgoing paths, One for the sub regex and
+        // another for the main regex.
+        // However the graph is disconnect so the initial is by reference
+        // and the final should return to the ZWA to evaluate if it matches
+        // and is accepted or not
+        case 2:
+            // Won't work since the child is linked to ZWA via ref and
+            // not via a graph transition.
+            if (!lookahead)
+                PUSH_INSTRUCTION(instructions, .bytecode = BRU_SPLIT);
+            else
+                // printf("Lookahead instruction added from 2 out\n");
+                break;
         default:
+            // Multiple paths out of node, switch between them
             PUSH_INSTRUCTION(instructions, .bytecode = BRU_TSWITCH,
                              .tswitch = stc_vec_default(BruInstruction *));
             break;
@@ -367,6 +397,7 @@ StcVec(BruInstruction) bru_smir_compile_with_meta(BruStateMachine *sm,
     compile_initial(sm, &instructions, &transition_patches, &state_patches,
                     state_start_idxs, &mmaps);
     for (sid = 1; sid <= n; sid++)
+        // (M) NOTE: Why doesnt ZWA get back patches here, but SPLIT does?
         compile_state(sm, &instructions, sid, pre, post, &transition_patches,
                       &state_patches, state_start_idxs, &mmaps);
 
@@ -380,6 +411,8 @@ StcVec(BruInstruction) bru_smir_compile_with_meta(BruStateMachine *sm,
         tmp->target_instr_idx = state_start_idxs[tmp->state_id];
         tmp                   = tmp->next;
     }
+    // (M) FIXME: Should resolve ZWA backpatches but isn't contained in
+    // state_patches or transition_patches
     resolve_backpatches(instructions, state_patches);
     resolve_backpatches(instructions, transition_patches);
 

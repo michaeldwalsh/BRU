@@ -260,6 +260,7 @@ inst_print_formatted(FILE                  *stream,
             print_offset(stream, y, pc, insts);
 
             // Why is the pc incremented?
+            // Reads the positive argument?
             fprintf(stream, ", %d", *pc);
             pc++; // +1 to size
             break;

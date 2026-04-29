@@ -226,6 +226,22 @@ bru_smir_get_out_transitions(BruStateMachine *self, bru_state_id sid, size_t *n)
     return tids;
 }
 
+bool bru_smir_get_lookahead_actions(BruStateMachine *self, bru_state_id sid)
+{
+    BruActionListIter   *iter;
+    const BruAction     *act;
+    const BruActionList *acts = bru_smir_state_get_actions(self, sid);
+
+    if (bru_smir_state_get_num_actions(self, sid) > 0) {
+        for (iter     = bru_smir_action_list_iter(acts),
+            act       = bru_smir_action_list_iter_next(iter);
+             act; act = bru_smir_action_list_iter_next(iter)) {
+            if (bru_smir_action_type(act) == BRU_ACT_ZWA) return true;
+        }
+    }
+    return false;
+}
+
 size_t bru_smir_state_get_num_actions(BruStateMachine *self, bru_state_id sid)
 {
     return sid ? self->states[sid - 1].nactions : 0;
@@ -357,6 +373,7 @@ void bru_smir_trans_append_action(BruStateMachine *self,
     transitions = sid ? self->states[sid - 1].out_transitions_sentinel
                       : self->initial_functions_sentinel;
     BRU_DLL_GET(transitions, idx, transition);
+    // actions_sentinel is null in ZWA
     BRU_DLL_PUSH_BACK(transition->actions_sentinel, al);
     transition->nactions++;
 }

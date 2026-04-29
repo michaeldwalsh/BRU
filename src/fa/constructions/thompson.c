@@ -1,4 +1,3 @@
-#include "stdio.h"
 #include <assert.h>
 #include <stdbool.h>
 
@@ -393,35 +392,46 @@ emit(BruStateMachine *sm, const BruRegexNode *re, BruConstructionOpts opts)
              * N(a) + (?< = | ! >N(t)) + N(s)
              * Save character state from end of N(a)
              * Restore character state from start of N(s)
+             * Build a separate state machine for the sub regex that is
+             * referenced by the ZWA token
              *
              * If N(t) matches, continue according to positive or negative case.
              * Negative: if Matches then reject
              * Positive: if Matches then accept
              *
-             * N(a) --> q0 --- zwa --> N(t) --- zwa --> qf --> N(s)
+             * --> N(a) --- zwa(q0) --> N(s)
+             *          /
+             * --> q0 ---> N(t) --> qf (return to zwa)
              */
 
-            // (M) TODO: THIS IS WRONG for ZWA
-            //     Split graph or split byte code?
+            // (M) TODO: HOW?
 
-            frag.initial = bru_smir_add_state(sm);   // Adds initial state q0
-            child_frag   = emit(sm, re->left, opts); // Eval inner N(t)
-            frag.final   = bru_smir_add_state(sm);   // Final state qf
+            // Can we build a sub graph and link it? Would need a lot of
+            // modification to transitions
+            // Build a new sub graph
 
-            // FIXME: bru_smir_action_lookaround doesn't need both x and y
-            // offsets at each location
+            frag.initial = bru_smir_add_state(sm);
+            child_frag   = emit(sm, re->left, opts);
+            frag.final   = bru_smir_add_state(sm);
+
+            // y offset goes to child_frag
+            // x offset goes to frag.final
+
+            // q0 -> s0
             out = bru_smir_add_transition(sm, frag.initial);
-            // q0 -> N(t)
             bru_smir_set_dst(sm, out, child_frag.initial);
-            // Add action to node
-            bru_smir_trans_append_action(
-                sm, out, bru_smir_action_lookaround(re->positive));
 
-            out = bru_smir_add_transition(sm, child_frag.final);
-            // N(t) -> qf
+            // q0 -> qf -> ..
+            out = bru_smir_add_transition(sm, frag.initial);
             bru_smir_set_dst(sm, out, frag.final);
-            bru_smir_trans_append_action(
-                sm, out, bru_smir_action_lookaround(re->positive));
+
+            // out = bru_smir_add_transition(sm, child_frag.final);
+            // bru_smir_set_dst(sm, out, frag.final);
+
+            // Create action at end of ZWA
+            // q0(zwa) -> qf/s0
+            bru_smir_state_append_action(
+                sm, frag.initial, bru_smir_action_lookaround(re->positive));
 
             break;
         case BRU_NREGEXTYPES: assert(false && "unreachable"); break;

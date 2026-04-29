@@ -1,6 +1,8 @@
+#include "bru/cli.h"
 #include "bru/vm/thread/managers/manager.h"
 #include <assert.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -120,6 +122,7 @@ static BruSRVMMatch *srvm_run(BruSRVM *self, const char *text)
     bru_cntr_t        cval, n;
     bru_byte_t        byte;
     BruIntervals     *intervals;
+    bool              positive;
 
     if (self->matching_done) return false;
 
@@ -350,7 +353,8 @@ static BruSRVMMatch *srvm_run(BruSRVM *self, const char *text)
                     BRU_MEMREAD(
                         x, pc,
                         bru_offset_t); // write x as offset 1 for assertion path
-                    bru_tm_set_pc(tm, t, pc + x); // Set offset x on thread (t)
+                    bru_tm_set_pc(tm, t,
+                                  pc + x); // Set offset x on thread (t)
                     BRU_MEMREAD(
                         y, pc,
                         bru_offset_t); // write y as offset 2 for original path
@@ -358,13 +362,45 @@ static BruSRVMMatch *srvm_run(BruSRVM *self, const char *text)
                         tm, thread,
                         pc + y); // Set offset y on original thread (thread)
 
+                    BRU_MEMREAD(positive, pc, bool);
+                    // (M) FIXME: Does this need to be included
+                    // bru_tm_set_pc(tm, thread, pc + 1);
+
                     // Somehow check that thread t matches and THEN continue on
                     // original path Positive and negative lookahead matter here
 
                     // How to get the sub match and actually run it?
 
-                    bru_tm_schedule_thread(tm, thread);
-                    bru_tm_schedule_thread(tm, t);
+                    printf("[VM] ZWA:\nOffset X: %d\nOffset Y: %d\nPositive: "
+                           "%b\n",
+                           x, y, positive);
+
+                    // recurse? probably bad idea
+
+                    printf("Text: %s\n", sp);
+
+                    // Create a sub clone
+                    BruThreadManager *sub_tm = bru_tm_clone_with(tm, t);
+                    BruSRVM *sub_svrm = bru_srvm_new(sub_tm, self->program);
+                    BruSRVMMatch *sub_match = bru_srvm_match(sub_svrm, sp);
+
+                    if (sub_match != NULL && positive) {
+                        // continue
+                        bru_tm_schedule_thread(tm, thread);
+                        bru_srvm_match_free(sub_match);
+                    } else if (sub_match != NULL && !positive) {
+                        // Fail
+                        bru_tm_kill_thread(tm, thread);
+                    } else if (sub_match == NULL && positive) {
+                        // Fail
+                        bru_tm_kill_thread(tm, thread);
+                    } else if (sub_match == NULL && !positive) {
+                        // continue
+                        bru_tm_schedule_thread(tm, thread);
+                        bru_srvm_match_free(sub_match);
+                    }
+
+                    bru_srvm_free(sub_svrm);
 
                     // TODO:
                     // s = malloc(sizeof(*s));
