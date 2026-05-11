@@ -261,6 +261,7 @@ static void remove_unnecessary_actions(const BruActionList *actions)
 
             case BRU_ACT_BEGIN: /* fallthrough */
             case BRU_ACT_END:   /* fallthrough */
+            case BRU_ACT_ZWA:   /* fallthrough */
             case BRU_ACT_MEMOCHK:
                 for (i = 0; i < stc_vec_len(unique_elements); i++)
                     if (bru_smir_action_equal(act, unique_elements[i])) {
@@ -302,6 +303,7 @@ static bool action_list_eps_satisfiable(const BruActionList *actions)
     while ((act = bru_smir_action_list_iter_next(ali))) {
         switch (bru_smir_action_type(act)) {
             case BRU_ACT_BEGIN:   /* fallthrough */
+            case BRU_ACT_ZWA:   /* fallthrough */
             case BRU_ACT_END:     /* fallthrough */
             case BRU_ACT_CHAR:    /* fallthrough */
             case BRU_ACT_PRED:    /* fallthrough */

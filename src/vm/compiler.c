@@ -252,13 +252,14 @@ static bru_byte_t *compile_instruction(bru_byte_t    *pc,
         case BRU_MEMOSET: /* fallthrough */
         case BRU_MEMOCHK: BRU_MEMWRITE(pc, bru_len_t, instruction.idx); break;
 
-        case BRU_ZWA: // assert(false && "TODO: ZWA compilation");
-                      // Follow close to split
+        case BRU_ZWA:
             jmp_point = pc - prog->insts + sizeof(bru_offset_t);
+            // First offset is to inner value
             BRU_MEMWRITE(
                 pc, bru_offset_t,
                 compute_offset(jmp_point, instruction.split_left->prog_offset));
             jmp_point += sizeof(bru_offset_t);
+            // Second offset is to continuation
             BRU_MEMWRITE(pc, bru_offset_t,
                          compute_offset(jmp_point,
                                         instruction.split_right->prog_offset));

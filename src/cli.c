@@ -318,6 +318,7 @@ BruProgram *bru_cli_make_program(BruOptions *options, BruParser *parser)
     sm = bru_cli_make_state_machine(options, parser);
     if (!sm) return NULL;
 
+    // (M) TODO: Metadata functions are here.
     instructions = bru_smir_compile_with_meta(
         sm,
         options->compile.pipeline.mark_states ? compile_state_markers : NULL,

@@ -218,7 +218,7 @@ BruRegexNode *bru_regex_lookahead(BruRegexNode *child, bool positive)
     re->type     = BRU_LOOKAHEAD;
     re->left     = child;
     re->positive = positive;
-    re->nullable = true;
+    re->nullable = child->nullable;
 
     // (M1) TODO: Are they really not nullable? No source found for that..
     //           Purely based off assumptions.
@@ -229,6 +229,9 @@ BruRegexNode *bru_regex_lookahead(BruRegexNode *child, bool positive)
     //           Since look arounds are similar to anchors and don't consume
     //           characters, if will always be nullable.
     // assert(false && "TODO: Are lookaheads nullable?");
+    // (M4) NOTE: According to https://dl.acm.org/doi/epdf/10.1145/3704837
+    //            for ERE (superset of PCRE), lookarounds are always nullable
+    //            iff R is nullable in (?=R). Lookaround is simplified to eps.
 
     return re;
 }

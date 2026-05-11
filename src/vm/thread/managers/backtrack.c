@@ -1,3 +1,5 @@
+#include "bru/utils.h"
+#include "bru/vm/vtable.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -35,12 +37,14 @@ static void       backtrack_tm_init_thread(BruThreadManager *tm,
                                            BruThread        *thread,
                                            const bru_byte_t *pc,
                                            const char       *sp);
-static void       backtrack_tm_copy_thread(BruThreadManager *tm,
-                                           const BruThread  *src,
-                                           BruThread        *dst);
-static bool       backtrack_tm_check_thread_eq(BruThreadManager *tm,
-                                               const BruThread  *t1,
-                                               const BruThread  *t2);
+static void backtrack_tm_init_with_thread(BruThreadManager *tm, BruThread *t);
+static BruThreadManager *backtrack_tm_clone(BruThreadManager *tm);
+static void              backtrack_tm_copy_thread(BruThreadManager *tm,
+                                                  const BruThread  *src,
+                                                  BruThread        *dst);
+static bool              backtrack_tm_check_thread_eq(BruThreadManager *tm,
+                                                      const BruThread  *t1,
+                                                      const BruThread  *t2);
 static void backtrack_tm_schedule_thread(BruThreadManager *tm, BruThread *t);
 static void backtrack_tm_schedule_thread_in_order(BruThreadManager *tm,
                                                   BruThread        *t);
@@ -258,4 +262,27 @@ static void backtrack_tm_inc_sp(BruThreadManager *tm, BruThread *t)
     BruThreadManagerInterface *tmi = bru_vt_curr(tm);
     BruBacktrackThread        *bt  = BRU_THREAD_FROM_INSTANCE(tmi, t);
     bt->sp                         = stc_utf8_str_next(bt->sp);
+}
+
+static void backtrack_tm_init_with_thread(BruThreadManager *tm, BruThread *t)
+{
+    BruBacktrackThreadManager *self = bru_vt_curr_impl(tm);
+
+    if (self->match) {
+        bru_tm_kill_thread(tm, self->match);
+        self->match = NULL;
+    }
+
+    self->start_sp = bru_tm_sp(tm, t);
+
+    // Schedule existing thread
+    bru_tm_schedule_thread(tm, t);
+}
+
+static BruThreadManager *backtrack_tm_clone(BruThreadManager *tm)
+{
+    // (M) TODO: Should some settings not be copied across?
+    // (M) NOTE: Settings are copied using super from vt_call_super_function, handled when cloning
+    BRU_UNUSED(tm);
+    return bru_backtrack_tm_new();
 }

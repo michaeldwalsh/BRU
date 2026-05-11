@@ -82,8 +82,10 @@
     bru_vt_call_procedure(manager, kill_thread, thread)
 #define bru_tm_check_thread_eq(manager, thread1, thread2) \
     bru_vt_call_function(manager, check_thread_eq, thread1, thread2)
-#define bru_tm_clone_with(manager, thread) \
-    bru_vt_call_function(manager, thread)
+// ZWA needs these
+#define bru_tm_init_with_thread(manager, thread) \
+    bru_vt_call_procedure(manager, init_with_thread, thread)
+#define bru_tm_clone(manager) bru_vt_call_function(manager, clone)
 
 #define bru_tm_pc(manager, thread) bru_vt_call_function(manager, pc, thread)
 #define bru_tm_set_pc(manager, thread, pc) \
@@ -123,34 +125,36 @@
 #define bru_tm_set_backref_index(manager, thread, len) \
     bru_vt_call_procedure(manager, set_backref_index, thread, len)
 
-#define BRU_TM_SET_REQUIRED_FUNCS(manager_interface, prefix)                \
-    do {                                                                    \
-        (manager_interface)->init      = prefix##_tm_init;                  \
-        (manager_interface)->reset     = prefix##_tm_reset;                 \
-        (manager_interface)->kill      = prefix##_tm_kill;                  \
-        (manager_interface)->free      = prefix##_tm_free;                  \
-        (manager_interface)->done_exec = prefix##_tm_done_exec;             \
-        (manager_interface)->get_match = prefix##_tm_get_match;             \
-                                                                            \
-        (manager_interface)->alloc_thread    = prefix##_tm_alloc_thread;    \
-        (manager_interface)->spawn_thread    = prefix##_tm_spawn_thread;    \
-        (manager_interface)->init_thread     = prefix##_tm_init_thread;     \
-        (manager_interface)->copy_thread     = prefix##_tm_copy_thread;     \
-        (manager_interface)->clone_thread    = prefix##_tm_clone_thread;    \
-        (manager_interface)->kill_thread     = prefix##_tm_kill_thread;     \
-        (manager_interface)->free_thread     = prefix##_tm_free_thread;     \
-        (manager_interface)->check_thread_eq = prefix##_tm_check_thread_eq; \
-        (manager_interface)->schedule_thread = prefix##_tm_schedule_thread; \
-        (manager_interface)->schedule_thread_in_order =                     \
-            prefix##_tm_schedule_thread_in_order;                           \
-        (manager_interface)->next_thread = prefix##_tm_next_thread;         \
-        (manager_interface)->notify_thread_match =                          \
-            prefix##_tm_notify_thread_match;                                \
-                                                                            \
-        (manager_interface)->pc     = prefix##_tm_pc;                       \
-        (manager_interface)->set_pc = prefix##_tm_set_pc;                   \
-        (manager_interface)->sp     = prefix##_tm_sp;                       \
-        (manager_interface)->inc_sp = prefix##_tm_inc_sp;                   \
+#define BRU_TM_SET_REQUIRED_FUNCS(manager_interface, prefix)                  \
+    do {                                                                      \
+        (manager_interface)->init      = prefix##_tm_init;                    \
+        (manager_interface)->reset     = prefix##_tm_reset;                   \
+        (manager_interface)->kill      = prefix##_tm_kill;                    \
+        (manager_interface)->free      = prefix##_tm_free;                    \
+        (manager_interface)->done_exec = prefix##_tm_done_exec;               \
+        (manager_interface)->get_match = prefix##_tm_get_match;               \
+                                                                              \
+        (manager_interface)->alloc_thread     = prefix##_tm_alloc_thread;     \
+        (manager_interface)->spawn_thread     = prefix##_tm_spawn_thread;     \
+        (manager_interface)->init_thread      = prefix##_tm_init_thread;      \
+        (manager_interface)->copy_thread      = prefix##_tm_copy_thread;      \
+        (manager_interface)->clone_thread     = prefix##_tm_clone_thread;     \
+        (manager_interface)->init_with_thread = prefix##_tm_init_with_thread; \
+        (manager_interface)->clone            = prefix##_tm_clone;            \
+        (manager_interface)->kill_thread      = prefix##_tm_kill_thread;      \
+        (manager_interface)->free_thread      = prefix##_tm_free_thread;      \
+        (manager_interface)->check_thread_eq  = prefix##_tm_check_thread_eq;  \
+        (manager_interface)->schedule_thread  = prefix##_tm_schedule_thread;  \
+        (manager_interface)->schedule_thread_in_order =                       \
+            prefix##_tm_schedule_thread_in_order;                             \
+        (manager_interface)->next_thread = prefix##_tm_next_thread;           \
+        (manager_interface)->notify_thread_match =                            \
+            prefix##_tm_notify_thread_match;                                  \
+                                                                              \
+        (manager_interface)->pc     = prefix##_tm_pc;                         \
+        (manager_interface)->set_pc = prefix##_tm_set_pc;                     \
+        (manager_interface)->sp     = prefix##_tm_sp;                         \
+        (manager_interface)->inc_sp = prefix##_tm_inc_sp;                     \
     } while (0)
 
 #define BRU_TM_SET_NOOP_FUNCS(manager_interface)                              \
@@ -213,6 +217,11 @@ typedef struct bru_tm_interface {
     BruThread *(*clone_thread)(BruThreadManager *self, const BruThread *thread);
     void (*kill_thread)(BruThreadManager *self, BruThread *thread);
     void (*free_thread)(BruThreadManager *self, BruThread *thread);
+
+    // Init with existing thread
+    void (*init_with_thread)(BruThreadManager *self, BruThread *thread);
+    // Clones the ThreadManager with scheduler
+    BruThreadManager *(*clone)(BruThreadManager *self);
 
     bool (*check_thread_eq)(BruThreadManager *self,
                             const BruThread  *t1,

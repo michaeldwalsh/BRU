@@ -1,3 +1,5 @@
+#include "bru/vm/thread/managers/manager.h"
+#include "bru/vm/vtable.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,13 +15,14 @@ typedef struct {
 
 static void tm_with_captures_free(BruThreadManager *tm);
 
-static void thread_init_with_captures(BruThreadManager *tm,
-                                      BruThread        *thread,
-                                      const bru_byte_t *pc,
-                                      const char       *sp);
-static void thread_copy_with_captures(BruThreadManager *tm,
-                                      const BruThread  *src,
-                                      BruThread        *dst);
+static BruThreadManager *tm_with_captures_clone(BruThreadManager *tm);
+static void              thread_init_with_captures(BruThreadManager *tm,
+                                                   BruThread        *thread,
+                                                   const bru_byte_t *pc,
+                                                   const char       *sp);
+static void              thread_copy_with_captures(BruThreadManager *tm,
+                                                   const BruThread  *src,
+                                                   BruThread        *dst);
 
 static const char *const *thread_get_captures(BruThreadManager *tm,
                                               const BruThread  *thread,
@@ -49,6 +52,7 @@ BruThreadManager *bru_tm_with_captures_new(BruThreadManager *tm,
 
     // store functions
     tmi->free         = tm_with_captures_free;
+    tmi->clone        = tm_with_captures_clone;
     tmi->init_thread  = thread_init_with_captures;
     tmi->copy_thread  = thread_copy_with_captures;
     tmi->get_captures = thread_get_captures;
@@ -62,6 +66,20 @@ BruThreadManager *bru_tm_with_captures_new(BruThreadManager *tm,
 }
 
 /* --- BruCapturesManager function definitions ------------------------------ */
+
+// New function for cloning captures for ZWA
+// Used when cloning recursively down
+static BruThreadManager *tm_with_captures_clone(BruThreadManager *tm)
+{
+    BruThreadManagerWithCaptures *self = bru_vt_curr_impl(tm);
+    BruThreadManagerInterface    *tmi  = bru_vt_curr(tm);
+    BruThreadManager             *sub_tm;
+
+    // Recurse clone
+    sub_tm = bru_vt_call_super_function(tm, tmi, clone);
+
+    return bru_tm_with_captures_new(sub_tm, self->ncaptures);
+}
 
 static void tm_with_captures_free(BruThreadManager *tm)
 {

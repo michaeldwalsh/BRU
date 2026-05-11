@@ -23,14 +23,17 @@ typedef struct {
 
 /* --- LockstepThreadManager function prototypes ---------------------------- */
 
-static void       lockstep_tm_init(BruThreadManager *tm,
-                                   const bru_byte_t *start_pc,
-                                   const char       *start_sp);
-static void       lockstep_tm_reset(BruThreadManager *tm);
-static void       lockstep_tm_free(BruThreadManager *tm);
-static void       lockstep_tm_kill(BruThreadManager *tm);
-static bool       lockstep_tm_done_exec(BruThreadManager *tm);
-static BruThread *lockstep_tm_get_match(BruThreadManager *tm);
+static void              lockstep_tm_init(BruThreadManager *tm,
+                                          const bru_byte_t *start_pc,
+                                          const char       *start_sp);
+static void              lockstep_tm_reset(BruThreadManager *tm);
+static void              lockstep_tm_free(BruThreadManager *tm);
+static void              lockstep_tm_kill(BruThreadManager *tm);
+static bool              lockstep_tm_done_exec(BruThreadManager *tm);
+static BruThread        *lockstep_tm_get_match(BruThreadManager *tm);
+static void              lockstep_tm_init_with_thread(BruThreadManager *tm,
+                                                      BruThread        *thread);
+static BruThreadManager *lockstep_tm_clone(BruThreadManager *tm);
 
 static BruThread *lockstep_tm_alloc_thread(BruThreadManager *tm);
 static BruThread *lockstep_tm_spawn_thread(BruThreadManager *tm);
@@ -281,4 +284,16 @@ static void lockstep_tm_inc_sp(BruThreadManager *tm, BruThread *t)
 {
     BRU_UNUSED(tm);
     BRU_UNUSED(t);
+}
+
+static void lockstep_tm_init_with_thread(BruThreadManager *tm, BruThread *t)
+{
+    BRU_UNUSED(tm);
+    BRU_UNUSED(t);
+}
+
+static BruThreadManager *lockstep_tm_clone(BruThreadManager *tm)
+{
+    BRU_UNUSED(tm);
+    return bru_lockstep_tm_new();
 }

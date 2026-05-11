@@ -1,3 +1,5 @@
+#include "bru/vm/thread/managers/manager.h"
+#include "bru/vm/vtable.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -23,7 +25,8 @@ typedef struct {
 static void thread_pool_kill(BruThreadManager *tm);
 static void thread_pool_free(BruThreadManager *tm);
 
-static BruThread *thread_pool_spawn_thread(BruThreadManager *tm);
+static BruThreadManager *thread_pool_clone(BruThreadManager *tm);
+static BruThread        *thread_pool_spawn_thread(BruThreadManager *tm);
 static void       thread_pool_kill_thread(BruThreadManager *tm, BruThread *t);
 static BruThread *thread_pool_clone_thread(BruThreadManager *tm,
                                            const BruThread  *t);
@@ -39,6 +42,7 @@ BruThreadManager *bru_tm_with_pool_new(BruThreadManager *tm, FILE *logfile)
     tmi               = bru_tmi_new(pool, super->_thread_size);
     tmi->kill         = thread_pool_kill;
     tmi->free         = thread_pool_free;
+    tmi->clone        = thread_pool_clone;
     tmi->spawn_thread = thread_pool_spawn_thread;
     tmi->clone_thread = thread_pool_clone_thread;
     tmi->kill_thread  = thread_pool_kill_thread;
@@ -53,6 +57,16 @@ BruThreadManager *bru_tm_with_pool_new(BruThreadManager *tm, FILE *logfile)
 }
 
 /* --- Helper functions ----------------------------------------------------- */
+
+static BruThreadManager *thread_pool_clone(BruThreadManager *tm)
+{
+    BruThreadPoolThreadManager *self = bru_vt_curr_impl(tm);
+    BruThreadManagerInterface  *tmi  = bru_vt_curr(tm);
+    BruThreadManager           *sub_tm;
+
+    sub_tm = bru_vt_call_super_function(tm, tmi, clone);
+    return bru_tm_with_pool_new(sub_tm, self->logfile);
+}
 
 static void thread_pool_kill(BruThreadManager *tm)
 {
