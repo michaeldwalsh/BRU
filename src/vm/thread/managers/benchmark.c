@@ -1,3 +1,5 @@
+#include "bru/vm/thread/managers/manager.h"
+#include "bru/vm/vtable.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -23,9 +25,10 @@ typedef struct {
 
 static void benchmark_tm_free(BruThreadManager *tm);
 
-static BruThread *benchmark_tm_alloc_thread(BruThreadManager *tm);
-static BruThread *benchmark_tm_next_thread(BruThreadManager *tm);
-static void       benchmark_tm_kill_thread(BruThreadManager *tm, BruThread *t);
+// static BruThreadManager *benchmark_tm_clone(BruThreadManager *tm);
+static BruThread        *benchmark_tm_alloc_thread(BruThreadManager *tm);
+static BruThread        *benchmark_tm_next_thread(BruThreadManager *tm);
+static void benchmark_tm_kill_thread(BruThreadManager *tm, BruThread *t);
 
 /* --- API function definitions --------------------------------------------- */
 

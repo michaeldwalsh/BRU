@@ -385,51 +385,20 @@ emit(BruStateMachine *sm, const BruRegexNode *re, BruConstructionOpts opts)
                 bru_smir_action_num(BRU_ACT_BACKREF, re->capture_idx));
             break;
 
-        /* TODO: */
-        /* fallthrough */
         case BRU_LOOKAHEAD:
-            /*
-             * N(a) + (?< = | ! >N(t)) + N(s)
-             * Save character state from end of N(a)
-             * Restore character state from start of N(s)
-             * Build a separate state machine for the sub regex that is
-             * referenced by the ZWA token
-             *
-             * If N(t) matches, continue according to positive or negative case.
-             * Negative: if Matches then reject
-             * Positive: if Matches then accept
-             *
-             * --> N(a) --- zwa(q0) --> N(s)
-             *          /
-             * --> q0 ---> N(t) --> qf (return to zwa)
-             */
-
-            // (M) TODO: HOW?
-
-            // Can we build a sub graph and link it? Would need a lot of
-            // modification to transitions
-            // Build a new sub graph
-
             frag.initial = bru_smir_add_state(sm);
+            // x value (body)
             child_frag   = emit(sm, re->left, opts);
             frag.final   = bru_smir_add_state(sm);
+            // bru_smir_set_pre_meta(sm, frag.final, (void *) 0x1);
 
-            // y offset goes to child_frag
-            // x offset goes to frag.final
-
-            // q0 -> s0
             out = bru_smir_add_transition(sm, frag.initial);
             bru_smir_set_dst(sm, out, child_frag.initial);
 
-            // q0 -> qf -> ..
+            // y value (cont)
             out = bru_smir_add_transition(sm, frag.initial);
             bru_smir_set_dst(sm, out, frag.final);
 
-            // out = bru_smir_add_transition(sm, child_frag.final);
-            // bru_smir_set_dst(sm, out, frag.final);
-
-            // Create action at end of ZWA
-            // q0(zwa) -> qf/s0
             bru_smir_state_append_action(
                 sm, frag.initial, bru_smir_action_lookaround(re->positive));
 

@@ -1,3 +1,6 @@
+#include "bru/utils.h"
+#include "bru/vm/thread/managers/manager.h"
+#include "bru/vm/vtable.h"
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,16 +17,17 @@ typedef struct {
 
 static void tm_with_memory_free(BruThreadManager *tm);
 
-static void thread_init_with_memory(BruThreadManager *tm,
-                                    BruThread        *thread,
-                                    const bru_byte_t *pc,
-                                    const char       *sp);
-static void thread_copy_with_memory(BruThreadManager *tm,
-                                    const BruThread  *src,
-                                    BruThread        *dst);
-static bool thread_check_eq_with_memory(BruThreadManager *tm,
-                                        const BruThread  *t1,
-                                        const BruThread  *t2);
+static void              thread_init_with_memory(BruThreadManager *tm,
+                                                 BruThread        *thread,
+                                                 const bru_byte_t *pc,
+                                                 const char       *sp);
+static void              thread_copy_with_memory(BruThreadManager *tm,
+                                                 const BruThread  *src,
+                                                 BruThread        *dst);
+static bool              thread_check_eq_with_memory(BruThreadManager *tm,
+                                                     const BruThread  *t1,
+                                                     const BruThread  *t2);
+static BruThreadManager *thread_clone(BruThreadManager *tm);
 
 static void *
 thread_get_memory(BruThreadManager *tm, const BruThread *thread, bru_len_t idx);
@@ -49,6 +53,7 @@ BruThreadManager *bru_tm_with_memory_new(BruThreadManager *tm, bru_len_t memlen)
 
     // store functions
     tmi->free            = tm_with_memory_free;
+    tmi->clone           = thread_clone;
     tmi->init_thread     = thread_init_with_memory;
     tmi->copy_thread     = thread_copy_with_memory;
     tmi->check_thread_eq = thread_check_eq_with_memory;
@@ -132,4 +137,19 @@ static void thread_set_memory(BruThreadManager *tm,
     bru_byte_t                *memory = BRU_THREAD_FROM_INSTANCE(tmi, thread);
 
     memcpy(memory + idx, val, size);
+}
+
+// Require to clone a thread manager
+static BruThreadManager *thread_clone(BruThreadManager *tm)
+{
+    // Previous manager that we don't want to clone
+    BruThreadManagerWithMemory *self = bru_vt_curr_impl(tm);
+    BruThreadManagerInterface  *tmi  = bru_vt_curr(tm);
+
+    // Clone underlying manager with super
+    // This becomes the new tm
+    BruThreadManager *parent = bru_vt_call_super_function(tm, tmi, clone);
+
+    // Return parent with new layer added
+    return bru_tm_with_memory_new(parent, self->memlen);
 }

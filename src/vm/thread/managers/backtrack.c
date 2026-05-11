@@ -282,7 +282,11 @@ static void backtrack_tm_init_with_thread(BruThreadManager *tm, BruThread *t)
 static BruThreadManager *backtrack_tm_clone(BruThreadManager *tm)
 {
     // (M) TODO: Should some settings not be copied across?
-    // (M) NOTE: Settings are copied using super from vt_call_super_function, handled when cloning
+    // (M) NOTE: Settings are copied using super from vt_call_super_function,
+    // handled when cloning
+
+    // BacktrackThreadManager is the base manager that other managers lay on top
+    // of. Therefore we only return the empty manager object.
     BRU_UNUSED(tm);
     return bru_backtrack_tm_new();
 }

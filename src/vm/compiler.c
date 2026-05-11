@@ -253,19 +253,19 @@ static bru_byte_t *compile_instruction(bru_byte_t    *pc,
         case BRU_MEMOCHK: BRU_MEMWRITE(pc, bru_len_t, instruction.idx); break;
 
         case BRU_ZWA:
+            // Left arm is body of ZWA
+            // Right arm is continuation
             jmp_point = pc - prog->insts + sizeof(bru_offset_t);
-            // First offset is to inner value
+            // x value (Body)
             BRU_MEMWRITE(
                 pc, bru_offset_t,
                 compute_offset(jmp_point, instruction.split_left->prog_offset));
+            // Imagine a BRU_MATCH here: it doesn't do anything
             jmp_point += sizeof(bru_offset_t);
-            // Second offset is to continuation
+            // y value (Cont)
             BRU_MEMWRITE(pc, bru_offset_t,
                          compute_offset(jmp_point,
                                         instruction.split_right->prog_offset));
-            // TODO: What about the +1 pc?
-            // Maybe the extra 1 is for writing the PC to restore later?
-            // Or an index of sort
             BRU_MEMWRITE(pc, bool, instruction.positive);
             break;
 

@@ -24,8 +24,6 @@ typedef enum {
     BRU_ACT_BEGIN, // Beginning of regex input (^abc)
     BRU_ACT_END,   // End of regex input (abc$)
 
-    // (M) TODO:    TEMP
-    //              This might replace ACT_BEGIN and ACT_END
     BRU_ACT_ZWA, // Zero width assertions ie lookarounds
 
     // Matching

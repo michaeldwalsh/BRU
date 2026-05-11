@@ -62,10 +62,10 @@ static BruThreadManager *thread_pool_clone(BruThreadManager *tm)
 {
     BruThreadPoolThreadManager *self = bru_vt_curr_impl(tm);
     BruThreadManagerInterface  *tmi  = bru_vt_curr(tm);
-    BruThreadManager           *sub_tm;
 
-    sub_tm = bru_vt_call_super_function(tm, tmi, clone);
-    return bru_tm_with_pool_new(sub_tm, self->logfile);
+    BruThreadManager *parent = bru_vt_call_super_function(tm, tmi, clone);
+
+    return bru_tm_with_pool_new(parent, self->logfile);
 }
 
 static void thread_pool_kill(BruThreadManager *tm)

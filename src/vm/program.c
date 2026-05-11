@@ -128,6 +128,7 @@ inst_print_formatted(FILE                  *stream,
     bru_cntr_t        c;
     bru_offset_t      x, y;
     bru_len_t         i, n;
+    bool              positive;
 
     if (pc == NULL) return NULL;
 
@@ -249,8 +250,8 @@ inst_print_formatted(FILE                  *stream,
 
         case BRU_ZWA:
             // 2 * bru_offset_t to size
-            BRU_MEMREAD(x, pc, bru_offset_t); // Read x and offset
-            BRU_MEMREAD(y, pc, bru_offset_t); // Read y and offset
+            BRU_MEMREAD(x, pc, bru_offset_t); // Read x and offset (Body)
+            BRU_MEMREAD(y, pc, bru_offset_t); // Read y and offset (Cont)
             fputs("zwa ", stream);
             // Read from x
             // print_offset = print_offset_as_absolute_index
@@ -259,10 +260,8 @@ inst_print_formatted(FILE                  *stream,
             // Read from y
             print_offset(stream, y, pc, insts);
 
-            // Why is the pc incremented?
-            // Reads the positive argument?
-            fprintf(stream, ", %d", *pc);
-            pc++; // +1 to size
+            BRU_MEMREAD(positive, pc, bool);
+            fprintf(stream, ", %d", positive);
             break;
 
         case BRU_STATE: fputs("state", stream); break;

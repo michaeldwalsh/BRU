@@ -2,6 +2,7 @@
 #include "bru/re/sre.h"
 #include "bru/vm/compiler.h"
 #include "bru/vm/program.h"
+#include "stc/fatp/vec.h"
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -97,8 +98,6 @@ static void compile_actions(StcVec(BruInstruction) *instructions,
             case BRU_ACT_ZWA:
                 PUSH_INSTRUCTION(instructions, .bytecode = BRU_ZWA,
                                  .positive = act->positive);
-                // There is a link to the sub node here, that needs to be
-                // accessed and used.
                 break;
 
             case BRU_ACT_CHAR:
@@ -273,9 +272,10 @@ static void compile_state(BruStateMachine        *sm,
             // not via a graph transition.
             if (!lookahead)
                 PUSH_INSTRUCTION(instructions, .bytecode = BRU_SPLIT);
-            else
+            else {
                 // printf("Lookahead instruction added from 2 out\n");
-                break;
+            }
+            break;
         default:
             // Multiple paths out of node, switch between them
             PUSH_INSTRUCTION(instructions, .bytecode = BRU_TSWITCH,
@@ -328,7 +328,12 @@ static void resolve_backpatches(StcVec(BruInstruction) instructions,
 
         switch (instr->bytecode) {
             case BRU_JMP: instr->jmp = dst; break;
-            case BRU_ZWA: /* fallthrough */
+            case BRU_ZWA:
+                if (instr->split_left)
+                    instr->split_right = dst;
+                else
+                    instr->split_left = dst;
+                break;
             case BRU_SPLIT:
                 if (instr->split_left)
                     instr->split_right = dst;
@@ -397,7 +402,6 @@ StcVec(BruInstruction) bru_smir_compile_with_meta(BruStateMachine *sm,
     compile_initial(sm, &instructions, &transition_patches, &state_patches,
                     state_start_idxs, &mmaps);
     for (sid = 1; sid <= n; sid++)
-        // (M) NOTE: Why doesnt ZWA get back patches here, but SPLIT does?
         compile_state(sm, &instructions, sid, pre, post, &transition_patches,
                       &state_patches, state_start_idxs, &mmaps);
 

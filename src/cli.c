@@ -283,7 +283,7 @@ BruStateMachine *bru_cli_make_state_machine(BruOptions *options,
     switch (options->compile.pipeline.construction) {
         case BRU_FLAT:
         case BRU_THOMPSON:
-            // (M) NOTE: Only returns 1 state machine. 
+            // (M) NOTE: Only returns 1 state machine.
             sm = bru_thompson_construct(
                 re, options->compile.pipeline.construction_opts);
             break;
@@ -332,6 +332,17 @@ BruProgram *bru_cli_make_program(BruOptions *options, BruParser *parser)
     return prog;
 }
 
+// FIXME: In order for ZWA to work correctly, ALL modifications to
+// BruThreadManager needs to be cloned EXACTLY the same as the original
+// BruThreadManager.
+//
+// Currently only 4 are properly clonable:
+// - bru_backtrack_tm_new
+// - bru_tm_with_pool_new
+// - bru_tm_with_memory_new
+//
+// Other managers not implemented will give undefined behaviour as the functions
+// are not set correctly and will return NULL as a best case.
 BruThreadManager *bru_cli_make_thread_manager(BruOptions       *options,
                                               const BruProgram *prog)
 {

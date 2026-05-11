@@ -119,6 +119,8 @@ $(LOCALBIN):
 all: $(EXE)
 
 test: $(TEST_EXE)
+
+testall: $(TEST_EXE)
 	$(BINDIR)/$(TEST_EXE) testing/tests/rxspencer-all-bru-configs.tsv \
                           testing/results.log
 

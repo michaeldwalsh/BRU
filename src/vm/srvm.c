@@ -126,7 +126,6 @@ static BruSRVMMatch *srvm_run(BruSRVM *self, const char *text)
     do {
         bru_tm_init(tm, self->program->insts, self->curr_sp);
         thread = srvm_run_zwa(self, text);
-        // thread = bru_tm_get_match(tm);
         if (bru_tm_done_exec(tm)) {
             self->matching_done = true;
             break;
@@ -352,7 +351,9 @@ static BruThread *srvm_run_zwa(BruSRVM *self, const char *text)
 
             case BRU_EPSCHK:
                 BRU_MEMREAD(k, pc, bru_len_t);
-                if (*(char **) bru_tm_get_memory(tm, thread, k) < sp) {
+                // Might be NULL
+                char **eps_p = (char **) bru_tm_get_memory(tm, thread, k);
+                if (eps_p != NULL && *eps_p != NULL && *eps_p < sp) {
                     bru_tm_set_pc(tm, thread, pc);
                     bru_tm_schedule_thread(tm, thread);
                 } else {
@@ -377,32 +378,15 @@ static BruThread *srvm_run_zwa(BruSRVM *self, const char *text)
                 break;
 
             case BRU_ZWA:
-
-                // write x as offset 1 for cont path
+                // FROM compiler.c
+                // Left arm: ZWA body (1st argument)
+                // Right arm: Continuation body (2nd argument)
                 BRU_MEMREAD(x, pc, bru_offset_t);
-                const bru_byte_t *cont_pc = pc + x;
-                // write y as offset 2 for original path
+                const bru_byte_t *body_pc = pc + x;
+
                 BRU_MEMREAD(y, pc, bru_offset_t);
-                const bru_byte_t *body_pc = pc + y;
+                const bru_byte_t *cont_pc = pc + y;
                 BRU_MEMREAD(positive, pc, bool);
-
-                // Outer thread
-                bru_tm_set_pc(tm, thread, cont_pc);
-
-                // Inner thread (Nested Lookarounds)
-
-                // Somehow check that thread t matches and THEN continue on
-                // original path Positive and negative lookahead matter here
-
-                // How to get the sub match and actually run it?
-
-                printf("[VM] ZWA:\nOffset X: %d\nOffset Y: %d\nPositive: "
-                       "%b\n",
-                       x, y, positive);
-
-                // recurse? probably bad idea
-
-                printf("Text: %s\n", sp);
 
                 // Create an empty sub clone
                 // The clone has the same scheduler as the main tm
@@ -422,25 +406,33 @@ static BruThread *srvm_run_zwa(BruSRVM *self, const char *text)
                 // crash :)
                 BruThread *sub_thread = srvm_run_zwa(sub_svrm, text);
 
-                if ((sub_thread != NULL) == positive)
-                    // Cont thread
+                // A subVM will always be free of ZWAs because of nesting.
+                // a(?=b(?!c)) will run as:
+                // srvm_run_zwa(srvm_run_zwa(srvm_run_zwa(..))) which will
+                // propograte a valid thread up the chain to be returned in
+                // sub_thread. After a lookahead, there is a BRU_MATCH token
+                // just for that chain of instructions. The BRU_MATCH will emit
+                // if the sub regex matches and bubble up. If the match is
+                // accepted, the continuation thread is scheduled and pc is
+                // restored to before recursing
+                if ((sub_thread != NULL) == positive) {
+                    // Cont outer thread
+                    bru_tm_set_pc(tm, thread, cont_pc);
                     bru_tm_schedule_thread(tm, thread);
-                else
+                } else
                     bru_tm_kill_thread(tm, thread);
 
                 // FIXME: Pointer potentially dangling for sub_thread..
                 // Free sub matching
-                bru_srvm_free(sub_svrm);
+                // TODO: Something is wrong with this. The thread or something
+                // isn't being cloned correctly so when this is freed, the main
+                // thread is also freed thus leaving it for a double free and
+                // breaking
+                // bru_srvm_free(sub_svrm);
+                // Works if this is removed.
+                // Valgrind reports leaks of 6288
+                // bytes lost from match '.*(?=a)' 'bbadf'
 
-                // TODO:
-                // s = malloc(sizeof(*s));
-                // bru_tm_copy_with(s, scheduler, t);
-                //
-                // if (srvm_run(text, tm, s, NULL) == *pc)
-                //     bru_tm_schedule(scheduler, thread);
-                // else
-                //     bru_tm_kill(scheduler, thread);
-                // bru_tm_free(s);
                 break;
 
             case BRU_STATE:
